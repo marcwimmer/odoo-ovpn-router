@@ -174,7 +174,9 @@ echo "WireGuard '{iface}' installed. VPN IP: {vpn_ip}"
                 # VPN address of the server, used in the "check connection"
                 # step (ping) of the installation guide.
                 "server_ip": site.tun0_local,
-                "wstunnel_cmd": member._wstunnel_client_cmd(),
+                # Rendered before the password check: the wstunnel path prefix
+                # stays a placeholder here, the real one is in the TCP config.
+                "wstunnel_cmd": member._wstunnel_client_cmd(hide_prefix=True),
                 "is_wireguard": bool(member.wg_config),
                 # The plain "Download" delivers a Bash install-script (not a .conf)
                 # for both script delivery modes; only full_conf ships a .conf.

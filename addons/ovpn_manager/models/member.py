@@ -579,12 +579,16 @@ class OvpnMember(models.Model):
         # append one so the result stays a valid tunnel config.
         return config.rstrip() + "\n" + line + "\n"
 
-    def _wstunnel_client_cmd(self):
+    def _wstunnel_client_cmd(self, hide_prefix=False):
         """Command line that starts the local wstunnel client for TCP/WSS mode.
 
         Shared by the comment header of the TCP config and the download page,
         so both always show the same command. Split over two lines with a
         shell line continuation.
+
+        hide_prefix: the HTTP upgrade path prefix gates the wstunnel server.
+        The download page is readable without the one-time password, so it
+        shows a placeholder; the real value only ships inside the TCP config.
         """
         self.ensure_one()
         if self.wg_config:
@@ -592,6 +596,8 @@ class OvpnMember(models.Model):
         else:
             port = self.site_id.wg_server_port or 51820
         endpoint, prefix, _version = self._wstunnel_params()
+        if hide_prefix:
+            prefix = "<PREFIX>"
         return (
             f"wstunnel client --connection-min-idle 5 -P {prefix} \\\n"
             f"  -L udp://{port}:127.0.0.1:{port}?timeout_sec=0 {endpoint}"

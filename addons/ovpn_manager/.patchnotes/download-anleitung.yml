@@ -1,13 +1,37 @@
 type: minor
 breaking: false
 description: |
-  Download-Seite (/download/byhash/vpn/…): Nach der Passwort-Eingabe steht unter
-  „Installation Guide“ jetzt eine Anleitung je Gerät (macOS, Windows, iPhone/iPad,
-  Linux) mit nummerierten Schritten, Screenshots und einem Schritt „Verbindung
-  prüfen“. Es erscheinen nur die Geräte, die zur Auslieferungsart des Members
-  passen (Config-Datei, Skript mit Server- oder Client-Schlüssel, TCP/443 mit
-  wstunnel). Statt „myserver.conf“ steht der echte Dateiname da. Oben rechts
-  schaltet man zwischen Deutsch und Englisch um. Fehlt zu einem Schritt noch der
-  Screenshot, steht dort nur der Text, ohne leeren Bildrahmen.
-  Testen: je Auslieferungsart einen Member öffnen, den Download-Link aufrufen und
-  prüfen, dass nur die passenden Geräte und Dateinamen erscheinen.
+  Download-Seite (/download/byhash/vpn/…): Unter dem Download-Formular steht jetzt
+  eine eigene Karte „Installationsanleitung“ (englisch „Installation guide“). Sie
+  ist sofort sichtbar, auch vor der Passwort-Eingabe. Sie enthält je Gerät (macOS,
+  Windows, iPhone/iPad, Linux, TCP/443) nummerierte Schritte, Screenshots und
+  einen letzten Schritt „Verbindung prüfen“ (Handshake in der App, wg show, ping).
+  Es erscheinen nur die Geräte, die zur Auslieferungsart des Members passen
+  (Config-Datei, Skript mit Server- oder Client-Schlüssel, TCP/443 mit wstunnel).
+  Statt „myserver.conf“ steht der echte Dateiname da. Fehlt zu einem Schritt noch
+  der Screenshot, steht dort nur der Text, ohne leeren Bildrahmen. Bei den
+  Skript-Arten nennt ein gelber Hinweiskasten die Geräte, die das Skript nicht unterstützt.
+
+  Weitere sichtbare Änderungen: Oben rechts schaltet man zwischen Deutsch (DE)
+  und Englisch (EN) um. Die Seite startet in der Browsersprache, die Wahl merkt
+  sich der Browser. Die Anleitung des Geräts, auf dem man die Seite öffnet, ist
+  schon aufgeklappt. Die Fehlermeldung bei falschem Passwort steht auf Deutsch
+  und Englisch da. Beim Skript mit Client-Schlüssel heißt der zweite Knopf
+  „Install-Script für TCP/443 herunterladen“. Der Hinweis unter diesem Knopf
+  verweist auf den Abschnitt „TCP/443“ der Anleitung. Die Seite ist nicht mehr
+  senkrecht zentriert, das Passwortfeld hat keinen Platzhaltertext mehr. Im
+  wstunnel-Befehl auf der Seite steht statt des Pfad-Präfixes „<PREFIX>“; den
+  vollständigen Befehl enthält erst die heruntergeladene TCP-Datei.
+
+  Testen:
+  1. Unter VPN › Members einen Member öffnen. Im Bereich „Zugang ausliefern“ die
+     „Auslieferungsart“ und den Haken „Use wstunnel (TCP/443)“ setzen.
+  2. Oben auf „Download“ klicken. Den „Download Link“ in einem privaten
+     Browserfenster öffnen.
+  3. Prüfen: nur die passenden Geräte erscheinen, der Dateiname stimmt, jedes
+     Gerät endet mit „Verbindung prüfen“.
+  4. DE/EN umschalten und die Seite neu laden: die Sprache bleibt.
+  5. Bei Skript-Arten den gelben Hinweiskasten prüfen, bei wstunnel den
+     Abschnitt „TCP/443“ mit „<PREFIX>“ im Befehl.
+  6. Die Seite auf dem Smartphone öffnen: Bilder passen in die Breite, es gibt
+     kein seitliches Scrollen.
