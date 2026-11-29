@@ -26,6 +26,7 @@ class TestDownloadPage(HttpCase):
                 "wg_server_public_key": base64.b64encode(b"\x01" * 32).decode(),
                 "wg_interface_name": "testvpn",
                 "tun0_local": "10.222.0.1",
+                "wstunnel_path_prefix": "secretprefix42",
             }
         )
 
@@ -90,6 +91,13 @@ class TestDownloadPage(HttpCase):
         self.assertIn('value="tcp"', html)
         self.assertIn(f"{member.name}-tcp.conf", html)
         self.assertIn("wstunnel client", html)
+        # The page is readable without the password: the prefix that gates
+        # the wstunnel server must not leak, only the TCP config carries it.
+        self.assertNotIn("secretprefix42", html)
+        self.assertIn("-P &lt;PREFIX&gt;", html)
+        self.assertNotIn("<PREFIX>", html)
+        tcp = member._get_tcp_content().decode()
+        self.assertIn("-P secretprefix42", tcp)
 
     def test_script_server_key_wstunnel(self):
         member, html = self._page("script_server_key", use_wstunnel=True)

@@ -463,14 +463,14 @@ sudo systemctl enable --now wg-quick@<t t-esc="iface"/></pre>
                     <span lang="en">Install the wstunnel client: macOS with <code>brew install wstunnel</code>, Linux and Windows from <a href="https://github.com/erebe/wstunnel/releases" target="_blank">github.com/erebe/wstunnel</a>. There is no wstunnel client for iPhone and iPad.</span>
                   </li>
                   <li>
-                    <span lang="de">Starten Sie wstunnel in einem Terminal und lassen Sie es offen:</span>
-                    <span lang="en">Start wstunnel in a terminal and keep it open:</span>
-                    <pre t-esc="wstunnel_cmd"/>
-                    <img t-if="'tcp_wstunnel.png' in guide_images" class="shot" t-attf-src="#{img}tcp_wstunnel.png" loading="lazy" alt="wstunnel"/>
+                    <span lang="de">Laden Sie oben die <b>.conf-Datei für TCP/443</b> (<code t-esc="tcp_name"/>) herunter. Importieren Sie sie wie die normale .conf-Datei (Anleitung für Ihr Gerät oben), aktivieren Sie sie aber erst, wenn wstunnel läuft.</span>
+                    <span lang="en">Download the <b>.conf file for TCP/443</b> (<code t-esc="tcp_name"/>) above. Import it like the normal .conf file (guide for your device above), but activate it only once wstunnel is running.</span>
                   </li>
                   <li>
-                    <span lang="de">Laden Sie oben die <b>.conf-Datei für TCP/443</b> (<code t-esc="tcp_name"/>) herunter. Importieren und aktivieren Sie sie wie die normale .conf-Datei (Anleitung für Ihr Gerät oben).</span>
-                    <span lang="en">Download the <b>.conf file for TCP/443</b> (<code t-esc="tcp_name"/>) above. Import and activate it like the normal .conf file (guide for your device above).</span>
+                    <span lang="de">Starten Sie wstunnel in einem Terminal und lassen Sie es offen. Den Befehl mit dem echten Wert für <code t-esc="'&lt;PREFIX&gt;'"/> finden Sie oben in dieser Datei:</span>
+                    <span lang="en">Start wstunnel in a terminal and keep it open. The command with the real value for <code t-esc="'&lt;PREFIX&gt;'"/> is at the top of this file:</span>
+                    <pre t-esc="wstunnel_cmd"/>
+                    <img t-if="'tcp_wstunnel.png' in guide_images" class="shot" t-attf-src="#{img}tcp_wstunnel.png" loading="lazy" alt="wstunnel"/>
                   </li>
                   <li class="check">
                     <b>
