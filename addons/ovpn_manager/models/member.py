@@ -550,6 +550,17 @@ class OvpnMember(models.Model):
         hex_hash = my_hash.hexdigest()
         return hex_hash
 
+    def _wg_iface(self):
+        """Name of the WireGuard interface on the client (wg-quick name)."""
+        self.ensure_one()
+        return self.site_id.wg_interface_name or "zebroo"
+
+    def _download_file_name(self, kind="conf"):
+        """File name of a download: ``conf``, ``tcp`` (TCP/443 config) or ``sh``."""
+        self.ensure_one()
+        suffix = {"conf": ".conf", "tcp": "-tcp.conf", "sh": ".sh"}[kind]
+        return self.name + suffix
+
     def _get_content(self):
         self.ensure_one()
         return self.wg_config.encode("utf-8")
@@ -832,7 +843,7 @@ class OvpnMember(models.Model):
 
     def _wg_package_readme(self, host_path):
         self.ensure_one()
-        iface = self.site_id.wg_interface_name or "zebroo"
+        iface = self._wg_iface()
         return (
             f"WireGuard-Anschluss '{self.name}' (VPN-IP {self.ip_address})\n"
             f"\n"
@@ -980,7 +991,7 @@ class OvpnMember(models.Model):
         self.ensure_one()
         if not self.wg_config:
             raise UserError(_("Member %s has no WireGuard config yet.") % self.name)
-        iface = self.site_id.wg_interface_name or "zebroo"
+        iface = self._wg_iface()
         config = self.wg_config.strip()
         vpn_ip = self.ip_address
         # Port comes from the stored config (matches what the server actually listens on),
@@ -1293,7 +1304,7 @@ done
         if not self.ip_address:
             raise UserError(_("Member %s has no IP address.") % self.name)
 
-        iface = site.wg_interface_name or "zebroo"
+        iface = self._wg_iface()
         prefix = site.netmask_int or 32
         allowed = self._get_allowed_ips()
         # Kept as a whole line so an unset resolver leaves no empty "DNS ="

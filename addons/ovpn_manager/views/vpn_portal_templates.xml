@@ -12,8 +12,6 @@
     <!-- guide_images: file names in static/src/img/guide; a step without
          its screenshot shows only the text, never a broken image. -->
     <t t-set="img" t-value="'/ovpn_manager/static/src/img/guide/'"/>
-    <t t-set="conf_name" t-value="member_name + '.conf'"/>
-    <t t-set="tcp_name" t-value="member_name + '-tcp.conf'"/>
     <html t-att-lang="page_lang" t-att-data-ui="page_lang">
       <head>
         <meta charset="utf-8"/>
@@ -243,6 +241,8 @@
             <span lang="de">Installationsanleitung</span>
             <span lang="en">Installation guide</span>
           </h3>
+          <!-- This wrapper ends the t-if/t-elif/t-else chain of the delivery
+               modes; without it QWeb drops the TCP/443 block below. -->
           <t>
             <!-- ============ Script with key generated on the client: Linux and macOS ============ -->
             <t t-if="is_script and is_client_key_script">
@@ -250,20 +250,9 @@
                 <span lang="de">Sie bekommen ein <b>Install-Script</b> (<code t-esc="file_name"/>). Es erzeugt den WireGuard-Schlüssel <b>auf Ihrem Gerät</b>, meldet ihn am Server an und startet den Tunnel. Das Script läuft unter Linux und macOS.</span>
                 <span lang="en">You get an <b>install script</b> (<code t-esc="file_name"/>). It creates the WireGuard key <b>on your device</b>, registers it with the server and starts the tunnel. The script runs on Linux and macOS.</span>
               </p>
-              <details class="device" data-device="linux">
-                <summary>Linux</summary>
-                <ol class="steps">
-                  <li>
-                    <span lang="de">Laden Sie das Script oben herunter (oder kopieren Sie es auf den Rechner). Führen Sie es als root aus:</span>
-                    <span lang="en">Download the script above (or copy it to the machine). Run it as root:</span>
-                    <pre>sudo bash <t t-esc="file_name"/></pre>
-                    <span lang="de">Am Ende steht „WireGuard '<t t-esc="iface"/>' installed“.</span>
-                    <span lang="en">At the end it prints “WireGuard '<t t-esc="iface"/>' installed”.</span>
-                    <img t-if="'linux_script_client.png' in guide_images" class="shot" t-attf-src="#{img}linux_script_client.png" loading="lazy" alt="sudo bash"/>
-                  </li>
-                  <t t-call="ovpn_manager.vpn_guide_check_terminal"/>
-                </ol>
-              </details>
+              <t t-call="ovpn_manager.vpn_guide_linux_script">
+                <t t-set="shot" t-value="'linux_script_client.png'"/>
+              </t>
               <details class="device" data-device="mac">
                 <summary>macOS</summary>
                 <ol class="steps">
@@ -271,13 +260,19 @@
                     <span lang="de">Öffnen Sie das Terminal (Programme → Dienstprogramme → Terminal). Prüfen Sie, ob Homebrew installiert ist. Fehlt es, installieren Sie es wie auf <a href="https://brew.sh" target="_blank">brew.sh</a> beschrieben.</span>
                     <span lang="en">Open Terminal (Applications → Utilities → Terminal). Check that Homebrew is installed. If it is missing, install it as described on <a href="https://brew.sh" target="_blank">brew.sh</a>.</span>
                     <pre>brew --version</pre>
-                    <img t-if="'macos_term_1_brew.png' in guide_images" class="shot" t-attf-src="#{img}macos_term_1_brew.png" loading="lazy" alt="brew --version"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'macos_term_1_brew.png'"/>
+                      <t t-set="alt" t-value="'brew --version'"/>
+                    </t>
                   </li>
                   <li>
                     <span lang="de">Führen Sie das Script <b>ohne sudo</b> aus. Es fragt selbst nach Ihrem Mac-Passwort.</span>
                     <span lang="en">Run the script <b>without sudo</b>. It asks for your Mac password itself.</span>
                     <pre>bash ~/Downloads/<t t-esc="file_name"/></pre>
-                    <img t-if="'macos_term_2_run.png' in guide_images" class="shot" t-attf-src="#{img}macos_term_2_run.png" loading="lazy" alt="bash"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'macos_term_2_run.png'"/>
+                      <t t-set="alt" t-value="'bash'"/>
+                    </t>
                   </li>
                   <t t-call="ovpn_manager.vpn_guide_check_terminal"/>
                 </ol>
@@ -293,20 +288,9 @@
                 <span lang="de">Sie bekommen ein <b>Install-Script</b> (<code t-esc="file_name"/>). Es installiert WireGuard und startet den Tunnel. Das Script läuft nur unter Linux (Debian/Ubuntu).</span>
                 <span lang="en">You get an <b>install script</b> (<code t-esc="file_name"/>). It installs WireGuard and starts the tunnel. The script only runs on Linux (Debian/Ubuntu).</span>
               </p>
-              <details class="device" data-device="linux">
-                <summary>Linux</summary>
-                <ol class="steps">
-                  <li>
-                    <span lang="de">Laden Sie das Script oben herunter (oder kopieren Sie es auf den Rechner). Führen Sie es als root aus:</span>
-                    <span lang="en">Download the script above (or copy it to the machine). Run it as root:</span>
-                    <pre>sudo bash <t t-esc="file_name"/></pre>
-                    <span lang="de">Am Ende steht „WireGuard '<t t-esc="iface"/>' installed“.</span>
-                    <span lang="en">At the end it prints “WireGuard '<t t-esc="iface"/>' installed”.</span>
-                    <img t-if="'linux_script_server.png' in guide_images" class="shot" t-attf-src="#{img}linux_script_server.png" loading="lazy" alt="sudo bash"/>
-                  </li>
-                  <t t-call="ovpn_manager.vpn_guide_check_terminal"/>
-                </ol>
-              </details>
+              <t t-call="ovpn_manager.vpn_guide_linux_script">
+                <t t-set="shot" t-value="'linux_script_server.png'"/>
+              </t>
               <div class="hint">
                 <span lang="de">macOS, Windows, iPhone und iPad werden von diesem Script nicht unterstützt. Dafür brauchen Sie eine fertige .conf-Datei. Bitten Sie Ihren Administrator, die Auslieferungsart umzustellen.</span>
                 <span lang="en">macOS, Windows, iPhone and iPad are not supported by this script. They need a ready-made .conf file. Ask your administrator to change the delivery mode.</span>
@@ -324,31 +308,43 @@
                   <li>
                     <span lang="de">Installieren Sie die App <a href="https://apps.apple.com/app/wireguard/id1451685025" target="_blank">WireGuard</a> aus dem Mac App Store.</span>
                     <span lang="en">Install the <a href="https://apps.apple.com/app/wireguard/id1451685025" target="_blank">WireGuard</a> app from the Mac App Store.</span>
-                    <img t-if="'macos_1_install.png' in guide_images" class="shot" t-attf-src="#{img}macos_1_install.png" loading="lazy" alt="App Store"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'macos_1_install.png'"/>
+                      <t t-set="alt" t-value="'App Store'"/>
+                    </t>
                   </li>
                   <li>
                     <span lang="de">Öffnen Sie WireGuard. Klicken Sie auf <b>Tunnel aus Datei importieren</b> und wählen Sie <code t-esc="conf_name"/> (meist im Ordner Downloads).</span>
                     <span lang="en">Open WireGuard. Click <b>Import Tunnel(s) from File</b> and select <code t-esc="conf_name"/> (usually in the Downloads folder).</span>
-                    <img t-if="'macos_2_import.png' in guide_images" class="shot" t-attf-src="#{img}macos_2_import.png" loading="lazy" alt="Import"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'macos_2_import.png'"/>
+                      <t t-set="alt" t-value="'Import'"/>
+                    </t>
                   </li>
                   <li>
                     <span lang="de">Beim ersten Tunnel fragt macOS, ob WireGuard VPN-Konfigurationen hinzufügen darf. Klicken Sie auf <b>Erlauben</b>.</span>
                     <span lang="en">For the first tunnel macOS asks whether WireGuard may add VPN configurations. Click <b>Allow</b>.</span>
-                    <img t-if="'macos_3_allow.png' in guide_images" class="shot" t-attf-src="#{img}macos_3_allow.png" loading="lazy" alt="Allow"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'macos_3_allow.png'"/>
+                      <t t-set="alt" t-value="'Allow'"/>
+                    </t>
                   </li>
                   <li>
                     <span lang="de">Wählen Sie den Tunnel <b t-esc="member_name"/> in der Liste und klicken Sie auf <b>Aktiviere</b>.</span>
                     <span lang="en">Select the tunnel <b t-esc="member_name"/> in the list and click <b>Activate</b>.</span>
-                    <img t-if="'macos_4_activate.png' in guide_images" class="shot" t-attf-src="#{img}macos_4_activate.png" loading="lazy" alt="Activate"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'macos_4_activate.png'"/>
+                      <t t-set="alt" t-value="'Activate'"/>
+                    </t>
                   </li>
                   <li class="check">
-                    <b>
-                      <span lang="de">Verbindung prüfen:</span>
-                      <span lang="en">Check the connection:</span>
-                    </b>
+                    <t t-call="ovpn_manager.vpn_guide_check_head"/>
                     <span lang="de">Der Status steht auf <b>Aktiv</b>. Beim Peer steht <b>Letzter Handshake: vor … Sekunden</b>. Fehlt der Handshake, ist der Tunnel nicht verbunden.</span>
                     <span lang="en">The status is <b>Active</b>. The peer shows <b>Latest handshake: … seconds ago</b>. Without a handshake the tunnel is not connected.</span>
-                    <img t-if="'macos_5_check.png' in guide_images" class="shot" t-attf-src="#{img}macos_5_check.png" loading="lazy" alt="Status"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'macos_5_check.png'"/>
+                      <t t-set="alt" t-value="'Status'"/>
+                    </t>
                   </li>
                 </ol>
               </details>
@@ -358,27 +354,36 @@
                   <li>
                     <span lang="de">Laden Sie <a href="https://www.wireguard.com/install/" target="_blank">WireGuard für Windows</a> herunter und installieren Sie es.</span>
                     <span lang="en">Download <a href="https://www.wireguard.com/install/" target="_blank">WireGuard for Windows</a> and install it.</span>
-                    <img t-if="'win_1_install.png' in guide_images" class="shot" t-attf-src="#{img}win_1_install.png" loading="lazy" alt="Installer"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'win_1_install.png'"/>
+                      <t t-set="alt" t-value="'Installer'"/>
+                    </t>
                   </li>
                   <li>
                     <span lang="de">Öffnen Sie WireGuard. Klicken Sie auf <b>Tunnel aus Datei importieren</b> und wählen Sie <code t-esc="conf_name"/>.</span>
                     <span lang="en">Open WireGuard. Click <b>Import tunnel(s) from file</b> and select <code t-esc="conf_name"/>.</span>
-                    <img t-if="'win_2_import.png' in guide_images" class="shot" t-attf-src="#{img}win_2_import.png" loading="lazy" alt="Import"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'win_2_import.png'"/>
+                      <t t-set="alt" t-value="'Import'"/>
+                    </t>
                   </li>
                   <li>
                     <span lang="de">Wählen Sie den Tunnel <b t-esc="member_name"/> und klicken Sie auf <b>Aktivieren</b>.</span>
                     <span lang="en">Select the tunnel <b t-esc="member_name"/> and click <b>Activate</b>.</span>
-                    <img t-if="'win_3_activate.png' in guide_images" class="shot" t-attf-src="#{img}win_3_activate.png" loading="lazy" alt="Activate"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'win_3_activate.png'"/>
+                      <t t-set="alt" t-value="'Activate'"/>
+                    </t>
                   </li>
                   <li class="check">
-                    <b>
-                      <span lang="de">Verbindung prüfen:</span>
-                      <span lang="en">Check the connection:</span>
-                    </b>
+                    <t t-call="ovpn_manager.vpn_guide_check_head"/>
                     <span lang="de">Der Status steht auf <b>Aktiv</b>. Beim Peer steht <b>Letzter Handshake</b> mit einer Zeit von wenigen Sekunden. Zusätzlich in der Eingabeaufforderung:</span>
                     <span lang="en">The status is <b>Active</b>. The peer shows <b>Latest handshake</b> a few seconds ago. Also in the command prompt:</span>
                     <pre>ping <t t-esc="server_ip"/></pre>
-                    <img t-if="'win_4_check.png' in guide_images" class="shot" t-attf-src="#{img}win_4_check.png" loading="lazy" alt="Status"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'win_4_check.png'"/>
+                      <t t-set="alt" t-value="'Status'"/>
+                    </t>
                   </li>
                 </ol>
               </details>
@@ -388,36 +393,51 @@
                   <li>
                     <span lang="de">Installieren Sie die App <a href="https://apps.apple.com/app/wireguard/id1441195209" target="_blank">WireGuard</a> aus dem App Store.</span>
                     <span lang="en">Install the <a href="https://apps.apple.com/app/wireguard/id1441195209" target="_blank">WireGuard</a> app from the App Store.</span>
-                    <img t-if="'ios_1_install.png' in guide_images" class="shot phone" t-attf-src="#{img}ios_1_install.png" loading="lazy" alt="App Store"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'ios_1_install.png'"/>
+                      <t t-set="alt" t-value="'App Store'"/>
+                    </t>
                   </li>
                   <li>
                     <span lang="de">Öffnen Sie diese Seite in Safari auf dem iPhone/iPad und laden Sie die .conf-Datei oben herunter. Tippen Sie dann in WireGuard auf <b>+</b> und auf <b>Aus Datei oder Archiv erstellen</b>.</span>
                     <span lang="en">Open this page in Safari on the iPhone/iPad and download the .conf file above. Then tap <b>+</b> in WireGuard and <b>Create from file or archive</b>.</span>
-                    <img t-if="'ios_2_add.png' in guide_images" class="shot phone" t-attf-src="#{img}ios_2_add.png" loading="lazy" alt="+"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'ios_2_add.png'"/>
+                      <t t-set="alt" t-value="'+'"/>
+                    </t>
                   </li>
                   <li>
                     <span lang="de">Wählen Sie <code t-esc="conf_name"/> im Ordner <b>Downloads</b>.</span>
                     <span lang="en">Select <code t-esc="conf_name"/> in the <b>Downloads</b> folder.</span>
-                    <img t-if="'ios_3_file.png' in guide_images" class="shot phone" t-attf-src="#{img}ios_3_file.png" loading="lazy" alt="Files"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'ios_3_file.png'"/>
+                      <t t-set="alt" t-value="'Files'"/>
+                    </t>
                   </li>
                   <li>
                     <span lang="de">Beim ersten Tunnel fragt iOS, ob WireGuard VPN-Konfigurationen hinzufügen darf. Tippen Sie auf <b>Erlauben</b>.</span>
                     <span lang="en">For the first tunnel iOS asks whether WireGuard may add VPN configurations. Tap <b>Allow</b>.</span>
-                    <img t-if="'ios_4_allow.png' in guide_images" class="shot phone" t-attf-src="#{img}ios_4_allow.png" loading="lazy" alt="Allow"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'ios_4_allow.png'"/>
+                      <t t-set="alt" t-value="'Allow'"/>
+                    </t>
                   </li>
                   <li>
                     <span lang="de">Schalten Sie den Schalter neben <b t-esc="member_name"/> ein.</span>
                     <span lang="en">Turn on the switch next to <b t-esc="member_name"/>.</span>
-                    <img t-if="'ios_5_activate.png' in guide_images" class="shot phone" t-attf-src="#{img}ios_5_activate.png" loading="lazy" alt="Switch"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'ios_5_activate.png'"/>
+                      <t t-set="alt" t-value="'Switch'"/>
+                    </t>
                   </li>
                   <li class="check">
-                    <b>
-                      <span lang="de">Verbindung prüfen:</span>
-                      <span lang="en">Check the connection:</span>
-                    </b>
+                    <t t-call="ovpn_manager.vpn_guide_check_head"/>
                     <span lang="de">Tippen Sie auf den Tunnel. Der Status steht auf <b>Aktiv</b>, beim Peer steht <b>Letzter Handshake</b> mit einer Zeit von wenigen Sekunden.</span>
                     <span lang="en">Tap the tunnel. The status is <b>Active</b> and the peer shows <b>Latest handshake</b> a few seconds ago.</span>
-                    <img t-if="'ios_6_check.png' in guide_images" class="shot phone" t-attf-src="#{img}ios_6_check.png" loading="lazy" alt="Status"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'ios_6_check.png'"/>
+                      <t t-set="alt" t-value="'Status'"/>
+                    </t>
                   </li>
                 </ol>
               </details>
@@ -428,14 +448,20 @@
                     <span lang="de">Installieren Sie WireGuard (Debian/Ubuntu):</span>
                     <span lang="en">Install WireGuard (Debian/Ubuntu):</span>
                     <pre>sudo apt-get install -y wireguard wireguard-tools</pre>
-                    <img t-if="'linux_conf_1_install.png' in guide_images" class="shot" t-attf-src="#{img}linux_conf_1_install.png" loading="lazy" alt="apt-get"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'linux_conf_1_install.png'"/>
+                      <t t-set="alt" t-value="'apt-get'"/>
+                    </t>
                   </li>
                   <li>
                     <span lang="de">Legen Sie die Datei ab und starten Sie den Tunnel. Der Tunnel heißt danach <b t-esc="iface"/>.</span>
                     <span lang="en">Put the file in place and start the tunnel. The tunnel is then called <b t-esc="iface"/>.</span>
                     <pre>sudo install -m 600 <t t-esc="conf_name"/> /etc/wireguard/<t t-esc="iface"/>.conf
 sudo systemctl enable --now wg-quick@<t t-esc="iface"/></pre>
-                    <img t-if="'linux_conf_2_up.png' in guide_images" class="shot" t-attf-src="#{img}linux_conf_2_up.png" loading="lazy" alt="wg-quick"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'linux_conf_2_up.png'"/>
+                      <t t-set="alt" t-value="'wg-quick'"/>
+                    </t>
                   </li>
                   <t t-call="ovpn_manager.vpn_guide_check_terminal"/>
                 </ol>
@@ -451,7 +477,10 @@ sudo systemctl enable --now wg-quick@<t t-esc="iface"/></pre>
                   <li>
                     <span lang="de">Laden Sie oben das <b>Install-Script für TCP/443</b> herunter und führen Sie es wie oben beschrieben aus. Es installiert zusätzlich den wstunnel-Client und startet ihn als Dienst.</span>
                     <span lang="en">Download the <b>install script for TCP/443</b> above and run it as described above. It also installs the wstunnel client and starts it as a service.</span>
-                    <img t-if="'tcp_wstunnel.png' in guide_images" class="shot" t-attf-src="#{img}tcp_wstunnel.png" loading="lazy" alt="wstunnel"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'tcp_wstunnel.png'"/>
+                      <t t-set="alt" t-value="'wstunnel'"/>
+                    </t>
                   </li>
                   <t t-call="ovpn_manager.vpn_guide_check_terminal"/>
                 </ol>
@@ -470,13 +499,13 @@ sudo systemctl enable --now wg-quick@<t t-esc="iface"/></pre>
                     <span lang="de">Starten Sie wstunnel in einem Terminal und lassen Sie es offen. Den Befehl mit dem echten Wert für <code t-esc="'&lt;PREFIX&gt;'"/> finden Sie oben in dieser Datei:</span>
                     <span lang="en">Start wstunnel in a terminal and keep it open. The command with the real value for <code t-esc="'&lt;PREFIX&gt;'"/> is at the top of this file:</span>
                     <pre t-esc="wstunnel_cmd"/>
-                    <img t-if="'tcp_wstunnel.png' in guide_images" class="shot" t-attf-src="#{img}tcp_wstunnel.png" loading="lazy" alt="wstunnel"/>
+                    <t t-call="ovpn_manager.vpn_guide_shot">
+                      <t t-set="shot" t-value="'tcp_wstunnel.png'"/>
+                      <t t-set="alt" t-value="'wstunnel'"/>
+                    </t>
                   </li>
                   <li class="check">
-                    <b>
-                      <span lang="de">Verbindung prüfen:</span>
-                      <span lang="en">Check the connection:</span>
-                    </b>
+                    <t t-call="ovpn_manager.vpn_guide_check_head"/>
                     <span lang="de">wie beim normalen Tunnel: Handshake in der App bzw. <code>ping <t t-esc="server_ip"/></code>. Ohne laufendes wstunnel gibt es keinen Handshake.</span>
                     <span lang="en">as for the normal tunnel: handshake in the app or <code>ping <t t-esc="server_ip"/></code>. Without a running wstunnel there is no handshake.</span>
                   </li>
@@ -517,15 +546,47 @@ sudo systemctl enable --now wg-quick@<t t-esc="iface"/></pre>
   <!-- Last step of every terminal guide: handshake and ping over the tunnel. -->
   <template id="vpn_guide_check_terminal" name="VPN Guide: check connection (terminal)">
     <li class="check">
-      <b>
-        <span lang="de">Verbindung prüfen:</span>
-        <span lang="en">Check the connection:</span>
-      </b>
+      <t t-call="ovpn_manager.vpn_guide_check_head"/>
       <span lang="de">Bei <b>latest handshake</b> steht eine Zeit von wenigen Sekunden. Der Server antwortet auf ping.</span>
       <span lang="en"><b>latest handshake</b> shows a time of a few seconds. The server answers the ping.</span>
       <pre>sudo wg show <t t-esc="iface"/>
 ping -c 3 <t t-esc="server_ip"/></pre>
-      <img t-if="'linux_check.png' in guide_images" class="shot" t-attf-src="#{img}linux_check.png" loading="lazy" alt="wg show"/>
+      <t t-call="ovpn_manager.vpn_guide_shot">
+        <t t-set="shot" t-value="'linux_check.png'"/>
+        <t t-set="alt" t-value="'wg show'"/>
+      </t>
     </li>
+  </template>
+  <!-- Linux guide of both script modes; the caller sets "shot" (screenshot file). -->
+  <template id="vpn_guide_linux_script" name="VPN Guide: Linux install script">
+    <details class="device" data-device="linux">
+      <summary>Linux</summary>
+      <ol class="steps">
+        <li>
+          <span lang="de">Laden Sie das Script oben herunter (oder kopieren Sie es auf den Rechner). Führen Sie es als root aus:</span>
+          <span lang="en">Download the script above (or copy it to the machine). Run it as root:</span>
+          <pre>sudo bash <t t-esc="file_name"/></pre>
+          <span lang="de">Am Ende steht „WireGuard '<t t-esc="iface"/>' installed“.</span>
+          <span lang="en">At the end it prints “WireGuard '<t t-esc="iface"/>' installed”.</span>
+          <t t-call="ovpn_manager.vpn_guide_shot">
+            <t t-set="alt" t-value="'sudo bash'"/>
+          </t>
+        </li>
+        <t t-call="ovpn_manager.vpn_guide_check_terminal"/>
+      </ol>
+    </details>
+  </template>
+  <!-- Heading of the last step "check the connection" of every device. -->
+  <template id="vpn_guide_check_head" name="VPN Guide: check heading">
+    <b>
+      <span lang="de">Verbindung prüfen:</span>
+      <span lang="en">Check the connection:</span>
+    </b>
+  </template>
+  <!-- Screenshot of a step: the caller sets "shot" (file name) and "alt".
+       Missing files are skipped; iPhone/iPad shots (ios_*) get the narrow
+       phone width. -->
+  <template id="vpn_guide_shot" name="VPN Guide: screenshot">
+    <img t-if="shot in guide_images" t-att-class="'shot phone' if shot.startswith('ios_') else 'shot'" t-att-src="img + shot" loading="lazy" t-att-alt="alt"/>
   </template>
 </odoo>

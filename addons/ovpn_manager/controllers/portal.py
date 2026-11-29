@@ -80,14 +80,14 @@ class PortalAccount(CustomerPortal):
                             ("Content-Type", "text/plain; charset=utf-8"),
                             (
                                 "Content-Disposition",
-                                content_disposition(f"{member.name}.sh"),
+                                content_disposition(member._download_file_name("sh")),
                             ),
                         ],
                     )
                 # Members with a server-side key (legacy / iPhone): TCP variant is
                 # the static .conf with the Endpoint pointed at the local wstunnel.
                 if want_tcp and member.wg_config:
-                    filename = f"{member.name}-tcp.conf"
+                    filename = member._download_file_name("tcp")
                     document = member._get_tcp_content()
                     return http.request.make_response(
                         document,
@@ -97,7 +97,7 @@ class PortalAccount(CustomerPortal):
                         ],
                     )
                 if member.delivery_mode == "script_server_key" and member.wg_config:
-                    iface = site.wg_interface_name or "zebroo"
+                    iface = member._wg_iface()
                     config = member.wg_config.strip()
                     vpn_ip = member.ip_address
                     script = f"""#!/bin/bash
@@ -140,11 +140,11 @@ echo "WireGuard '{iface}' installed. VPN IP: {vpn_ip}"
                             ("Content-Type", "text/plain; charset=utf-8"),
                             (
                                 "Content-Disposition",
-                                content_disposition(f"{member.name}.sh"),
+                                content_disposition(member._download_file_name("sh")),
                             ),
                         ],
                     )
-                filename = f"{member.name}.conf"
+                filename = member._download_file_name("conf")
                 document = member._get_content()
                 return http.request.make_response(
                     document,
@@ -169,15 +169,16 @@ echo "WireGuard '{iface}' installed. VPN IP: {vpn_ip}"
                 "page_lang": request.httprequest.accept_languages.best_match(
                     ["de", "en"], default="de"
                 ),
-                "file_name": member.name + (".sh" if is_script else ".conf"),
-                "iface": site.wg_interface_name or "zebroo",
+                "file_name": member._download_file_name("sh" if is_script else "conf"),
+                "conf_name": member._download_file_name("conf"),
+                "tcp_name": member._download_file_name("tcp"),
+                "iface": member._wg_iface(),
                 # VPN address of the server, used in the "check connection"
                 # step (ping) of the installation guide.
                 "server_ip": site.tun0_local,
                 # Rendered before the password check: the wstunnel path prefix
                 # stays a placeholder here, the real one is in the TCP config.
                 "wstunnel_cmd": member._wstunnel_client_cmd(hide_prefix=True),
-                "is_wireguard": bool(member.wg_config),
                 # The plain "Download" delivers a Bash install-script (not a .conf)
                 # for both script delivery modes; only full_conf ships a .conf.
                 # Driven by delivery_mode (authoritative), not by the presence of
@@ -324,7 +325,7 @@ echo "WireGuard '{iface}' installed. VPN IP: {vpn_ip}"
         ):
             return request.not_found()
 
-        filename = f"{member.name}.conf"
+        filename = member._download_file_name("conf")
         document = member._get_content()
         member.temp_hash = False
         member.temp_hash_expiry = False

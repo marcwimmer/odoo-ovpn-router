@@ -124,3 +124,26 @@ class TestDownloadPage(HttpCase):
                     os.path.isfile(os.path.join(guide_dir, name)),
                     f"{mode}: {name} is shown but missing",
                 )
+
+    def test_name_helpers(self):
+        """Interface and file names come from one place on the member."""
+        member, html = self._page("full_conf", use_wstunnel=True)
+        name = member.name
+        self.assertEqual(member._wg_iface(), "testvpn")
+        self.assertEqual(member._download_file_name("conf"), f"{name}.conf")
+        self.assertEqual(member._download_file_name("tcp"), f"{name}-tcp.conf")
+        self.assertEqual(member._download_file_name("sh"), f"{name}.sh")
+        self.assertIn(f"{name}-tcp.conf", html)
+        self.assertIn("/etc/wireguard/testvpn.conf", html)
+        self.site.wg_interface_name = False
+        self.assertEqual(member._wg_iface(), "zebroo")
+
+    def test_linux_script_shot_per_mode(self):
+        """The shared Linux script step shows the screenshot of its own mode."""
+        for mode, own, other in (
+            ("script_server_key", "linux_script_server", "linux_script_client"),
+            ("script_client_key", "linux_script_client", "linux_script_server"),
+        ):
+            _member, html = self._page(mode)
+            self.assertIn(f"{own}.png", html, mode)
+            self.assertNotIn(f"{other}.png", html, mode)

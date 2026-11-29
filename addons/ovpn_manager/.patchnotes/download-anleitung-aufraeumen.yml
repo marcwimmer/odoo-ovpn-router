@@ -1,0 +1,11 @@
+type: minor
+breaking: false
+description: |
+  Rein technisch, ohne sichtbare Änderung: Die Anleitung auf der Download-Seite
+  nutzt jetzt kleine Unter-Vorlagen für den Linux-Schritt der Skript-Arten, die
+  Überschrift „Verbindung prüfen“ und die Screenshots. Interface- und Dateinamen
+  (.conf, -tcp.conf, .sh) kommen aus Hilfsmethoden am Member, die auch der
+  Download und die Install-Skripte nutzen.
+
+  Testen: Die Download-Seite je Auslieferungsart öffnen. Text, Dateinamen und
+  Screenshots sind unverändert; der Download liefert dieselben Dateinamen wie vorher.
