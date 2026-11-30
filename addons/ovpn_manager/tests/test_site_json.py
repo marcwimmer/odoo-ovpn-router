@@ -103,6 +103,9 @@ class TestSiteJson(TransactionCase):
                     "member_ids": [(6, 0, members.ids)],
                 }
             )
+            # Read the members back from the database (ordered by IP) like a
+            # real run does, not from the cache in creation order.
+            self.env.invalidate_all()
             return self._json(site)["custom_routes"]
 
         forward = build("order-a", 6, names)
