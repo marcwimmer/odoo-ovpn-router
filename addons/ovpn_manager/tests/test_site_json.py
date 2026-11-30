@@ -71,6 +71,46 @@ class TestSiteJson(TransactionCase):
     def test_archived_members_left_out(self):
         self._assert_only_active(self._json(self.site))
 
+    def test_custom_routes_stable_order(self):
+        # Two sites with the same members, created in opposite order: the
+        # pairs must come out sorted and identical, so that settings.json and
+        # iptables_rules.sh can be diffed after a rollout. The IP order
+        # differs from the name order on purpose.
+        names = ["echo", "alpha", "delta", "bravo", "charlie"]
+
+        def build(site_name, subnet, create_order):
+            site = self.env["ovpn.site"].create(
+                {
+                    "name": site_name,
+                    "remote": "vpn.example.invalid",
+                    "net": "10.222.0.0/16",
+                    "salt": "test",
+                    "settings_file_path": str(
+                        Path(self.tmp.name) / f"{site_name}.json"
+                    ),
+                }
+            )
+            members = self.env["ovpn.member"]
+            for name in create_order:
+                ip = f"10.222.{subnet}.{names.index(name) + 1}"
+                members |= self.env["ovpn.member"].create(
+                    dict(name=name, site_id=site.id, ip_address=ip)
+                )
+            self.env["ovpn.group"].create(
+                {
+                    "name": "mesh",
+                    "site_id": site.id,
+                    "member_ids": [(6, 0, members.ids)],
+                }
+            )
+            return self._json(site)["custom_routes"]
+
+        forward = build("order-a", 6, names)
+        backward = build("order-b", 7, list(reversed(names)))
+        self.assertEqual(len(forward), 10)
+        self.assertEqual(forward, sorted(forward))
+        self.assertEqual(forward, backward)
+
     def test_archived_members_left_out_without_active_test(self):
         # Browsing with active_test=False (as done in shell scripts to reach
         # archived records) must not leak them into settings.json.
