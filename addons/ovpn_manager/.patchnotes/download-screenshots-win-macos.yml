@@ -1,0 +1,12 @@
+type: minor
+breaking: false
+description: |
+  Die Anleitung auf der Download-Seite zeigt jetzt auch für Windows und für die
+  macOS-App WireGuard zu jedem Schritt einen Screenshot (Installation, Import,
+  Erlauben, Aktivieren, Verbindung prüfen). Die Bilder zeigen nur einen
+  Test-Tunnel ohne echte Schlüssel, Namen oder Adressen.
+
+  Testen: Die Download-Seite eines Zugangs mit fertiger Konfigurationsdatei
+  öffnen und die Abschnitte „Windows“ und „macOS“ aufklappen. Unter jedem
+  Schritt steht ein passendes Bild. Bei iPhone/iPad fehlen
+  die Bilder noch; diese Schritte bleiben wie bisher ohne Bild.
