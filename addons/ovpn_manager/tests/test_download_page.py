@@ -125,6 +125,25 @@ class TestDownloadPage(HttpCase):
                     f"{mode}: {name} is shown but missing",
                 )
 
+    def test_win_and_macos_app_screenshots(self):
+        """The config file guide shows a screenshot for every Windows and macOS app step."""
+        _member, html = self._page("full_conf")
+        missing = []
+        for name in (
+            "win_1_install",
+            "win_2_import",
+            "win_3_activate",
+            "win_4_check",
+            "macos_1_install",
+            "macos_2_import",
+            "macos_3_allow",
+            "macos_4_activate",
+            "macos_5_check",
+        ):
+            if f"/static/src/img/guide/{name}.png" not in html:
+                missing.append(name)
+        self.assertFalse(missing, "screenshots not shown")
+
     def test_name_helpers(self):
         """Interface and file names come from one place on the member."""
         member, html = self._page("full_conf", use_wstunnel=True)

@@ -29,5 +29,5 @@
     "license": "Other proprietary",
     "name": "ovpn_manager",
     "summary": "Verwaltung von OpenVPN- und WireGuard-Zugängen samt Auslieferung",
-    "version": "16.0.1.7.2",
+    "version": "16.0.1.7.3",
 }
