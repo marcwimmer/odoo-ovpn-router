@@ -1,0 +1,13 @@
+type: minor
+breaking: false
+description: |
+  settings.json: Die Liste „custom_routes“ steht jetzt immer in derselben,
+  sortierten Reihenfolge. Bisher wechselte sie bei jedem „Apply to VPN Server“,
+  obwohl sich am Inhalt nichts geändert hatte. Damit wechselte auch die
+  Reihenfolge der ACCEPT-Zeilen in iptables_rules.sh. Welche Verbindungen offen
+  sind, ändert sich nicht.
+
+  Testen: Bei einer Site zweimal hintereinander „Apply to VPN Server“ auslösen
+  und settings.json bzw. iptables_rules.sh nach jedem Lauf kopieren. Beide
+  Kopien sind byte-gleich. Nach dem ersten Lauf mit der neuen Version weicht nur
+  die Reihenfolge einmalig ab; die DROP-Zeile steht weiter am Ende.

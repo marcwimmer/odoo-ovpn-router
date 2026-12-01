@@ -108,7 +108,9 @@ class OvpnGroups(models.Model):
             else:
                 for combo in itertools.combinations(members, 2):
                     res.append((combo[0].name, combo[1].name))
-        return list(set(res))
+        # Sorted, so that settings.json and iptables_rules.sh come out the same
+        # on every run and can be compared after a rollout.
+        return sorted(set(res))
 
     def _get_rules_json(self):
         return self.rule_ids._get_json()
