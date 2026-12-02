@@ -68,7 +68,7 @@ def load_module(settings):
 
 
 def forward_rules(script):
-    return [line for line in script.splitlines() if line.startswith("iptables -A WG_FORWARD")]
+    return [line for line in script.splitlines() if line.startswith("-A WG_FORWARD")]
 
 
 def verdict(script, src, dst, proto, dport, state="NEW"):
@@ -78,7 +78,7 @@ def verdict(script, src, dst, proto, dport, state="NEW"):
     rule fails the test instead of being ignored.
     """
     for line in forward_rules(script):
-        args = shlex.split(line)[3:]
+        args = shlex.split(line)[2:]
         match, target, i = True, None, 0
         while i < len(args):
             opt, val = args[i], args[i + 1] if i + 1 < len(args) else None
@@ -137,9 +137,9 @@ class TestGroupRules(unittest.TestCase):
         self.assertEqual(
             [line for line in forward_rules(self.script) if "--dport" in line],
             [
-                f"iptables -A WG_FORWARD -i wg1 -s {PROXY} -d {APP} -p tcp --dport 80 -j ACCEPT",
-                f"iptables -A WG_FORWARD -i wg1 -s {PROXY} -d {APP} -p tcp --dport 8100 -j ACCEPT",
-                f"iptables -A WG_FORWARD -i wg1 -s {ADMIN} -d {APP} -p tcp --dport 22 -j ACCEPT",
+                f"-A WG_FORWARD -i wg1 -s {PROXY} -d {APP} -p tcp --dport 80 -j ACCEPT",
+                f"-A WG_FORWARD -i wg1 -s {PROXY} -d {APP} -p tcp --dport 8100 -j ACCEPT",
+                f"-A WG_FORWARD -i wg1 -s {ADMIN} -d {APP} -p tcp --dport 22 -j ACCEPT",
             ],
         )
 
@@ -185,6 +185,34 @@ class TestGroupRules(unittest.TestCase):
         )
         with self.assertRaises(Exception):
             module.build_iptables_script()
+
+
+class TestAtomicRebuild(unittest.TestCase):
+    """WG_FORWARD must be rebuilt in one iptables-restore transaction."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.script = load_module(base_settings()).build_iptables_script()
+        cls.lines = cls.script.splitlines()
+
+    def test_never_flushed_rule_by_rule(self):
+        self.assertNotIn("-F WG_FORWARD", self.script)
+        self.assertNotIn("iptables -A WG_FORWARD", self.script)
+
+    def test_payload_resets_and_fills_in_one_commit(self):
+        start = self.lines.index("*filter")
+        end = self.lines.index("COMMIT")
+        self.assertEqual(self.lines[start + 1], ":WG_FORWARD - [0:0]")
+        inside = self.lines[start + 2 : end]
+        self.assertTrue(inside)
+        self.assertTrue(all(line.startswith(("-A WG_FORWARD", "#")) for line in inside))
+        self.assertEqual(forward_rules(self.script), [l for l in inside if l.startswith("-A")])
+
+    def test_checked_before_applied(self):
+        test = self.lines.index('iptables-restore --noflush --test <<<"$RULES"')
+        apply = self.lines.index('iptables-restore --noflush <<<"$RULES"')
+        self.assertLess(self.lines.index("COMMIT"), test)
+        self.assertLess(test, apply)
 
 
 if __name__ == "__main__":

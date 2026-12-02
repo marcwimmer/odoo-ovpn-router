@@ -81,31 +81,33 @@ def all_clients() -> dict:
 def build_iptables_script() -> str:
     """
     Uses a dedicated WG_FORWARD chain so we never flush OpenVPN's rules.
-    On reload: just flush WG_FORWARD and re-add.
+
+    The chain is rebuilt atomically: all rules go to iptables-restore
+    --noflush in one table transaction. Declaring ":WG_FORWARD" in that
+    payload empties the chain and refills it in the same commit, so an
+    invalid rule makes the whole commit fail and the old chain stays in
+    place unchanged. There is never a moment with a half-built chain.
     """
     lines = [
         "#!/bin/bash",
         "set -e",
         "",
-        "# Create or flush our dedicated chain",
-        f"iptables -N WG_FORWARD 2>/dev/null || iptables -F WG_FORWARD",
+        "# Make sure the chain and the jump exist; never flush it here.",
+        "iptables -N WG_FORWARD 2>/dev/null || true",
         "# Jump to it from FORWARD (insert at top, idempotent)",
-        f"iptables -C FORWARD -j WG_FORWARD 2>/dev/null || iptables -I FORWARD 1 -j WG_FORWARD",
+        "iptables -C FORWARD -j WG_FORWARD 2>/dev/null || iptables -I FORWARD 1 -j WG_FORWARD",
         "",
-        "# Uplink-Interface dynamisch ermitteln (war fest auf eth0 verdrahtet)",
+        "# Detect the uplink interface (was hard-wired to eth0)",
         "UPLINK=\"$(ip route show default | awk '{print $5; exit}')\"",
         "# NAT (idempotent check)",
         f"iptables -t nat -C POSTROUTING -s {NET}/{NETMASKINT} -o \"$UPLINK\" -j MASQUERADE 2>/dev/null || \\",
         f"  iptables -t nat -A POSTROUTING -s {NET}/{NETMASKINT} -o \"$UPLINK\" -j MASQUERADE",
         "",
-        "# Rueckweg fuer bereits aufgebaute Verbindungen zu den Peers",
-        f"iptables -A WG_FORWARD -o {WG_IFACE} -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT",
-        "",
-        "# MSS fest klemmen, sonst haengen grosse Downloads (Streaming laeuft kurz",
-        "# an und stallt dann), wenn PMTUD unterwegs blockt. --clamp-mss-to-pmtu",
-        f"# reicht nicht: es richtet sich nach der MTU von {WG_IFACE} (1420), der Weg",
-        "# hinter dem Tunnel ist oft kleiner (Mobilfunk, DS-Lite: Path-MTU 1280).",
-        f"# {WG_MSS} = 1280 - 40. Der Kernel erhoeht eine kleinere MSS nie.",
+        "# Clamp the MSS to a fixed value, otherwise large downloads stall",
+        "# (streaming starts and then hangs) when PMTUD is blocked on the way.",
+        f"# --clamp-mss-to-pmtu is not enough: it follows the MTU of {WG_IFACE} (1420),",
+        "# the path behind the tunnel is often smaller (mobile, DS-Lite: path MTU",
+        f"# 1280). {WG_MSS} = 1280 - 40. The kernel never raises a smaller MSS.",
         f"for _dir in -o -i; do",
         f"  while iptables -t mangle -D FORWARD $_dir {WG_IFACE} -p tcp --tcp-flags SYN,RST SYN "
         f"-j TCPMSS --clamp-mss-to-pmtu 2>/dev/null; do :; done",
@@ -115,25 +117,32 @@ def build_iptables_script() -> str:
         f"-j TCPMSS --set-mss {WG_MSS}",
         "done",
         "",
+    ]
+
+    # Everything below goes into the atomic iptables-restore payload.
+    rules = [
+        "# Return path for connections the peers already opened",
+        f"-A WG_FORWARD -o {WG_IFACE} -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT",
+        "",
         "# --- Access rules in WG_FORWARD ---",
     ]
 
     # One template for every ACCEPT between two peers; "match" narrows it
     # down (protocol, port) for directed group rules.
-    tmpl = f"iptables -A WG_FORWARD -i {WG_IFACE} -s {{_from}} -d {{_to}}{{match}} -j ACCEPT"
+    tmpl = f"-A WG_FORWARD -i {WG_IFACE} -s {{_from}} -d {{_to}}{{match}} -j ACCEPT"
 
     # masters <-> all clients
     for master_ip in settings["masters"]:
         for client_ip in settings["clients"]:
-            lines.append(tmpl.format(_from=master_ip, _to=client_ip, match=""))
-            lines.append(tmpl.format(_from=client_ip, _to=master_ip, match=""))
+            rules.append(tmpl.format(_from=master_ip, _to=client_ip, match=""))
+            rules.append(tmpl.format(_from=client_ip, _to=master_ip, match=""))
 
     # custom_routes pairs
     for a_name, b_name in settings["custom_routes"]:
         a_ip = get_ip(a_name)
         b_ip = get_ip(b_name)
-        lines.append(tmpl.format(_from=a_ip, _to=b_ip, match=""))
-        lines.append(tmpl.format(_from=b_ip, _to=a_ip, match=""))
+        rules.append(tmpl.format(_from=a_ip, _to=b_ip, match=""))
+        rules.append(tmpl.format(_from=b_ip, _to=a_ip, match=""))
 
     # Directed rules of groups that have them: only "from" may open a
     # connection to "to" on this protocol and port. Replies pass through the
@@ -141,14 +150,14 @@ def build_iptables_script() -> str:
     # falls through to the DROP at the end. Missing key: older settings.json.
     group_rules = settings.get("group_rules") or []
     if group_rules:
-        lines.append("")
-        lines.append("# --- Group rules (directed) ---")
+        rules.append("")
+        rules.append("# --- Group rules (directed) ---")
     for rule in group_rules:
         proto = rule["proto"]
         if proto not in ("tcp", "udp"):
             raise ValueError(f"Unsupported protocol in group rule: {rule!r}")
         port = int(rule["port"])
-        lines.append(
+        rules.append(
             tmpl.format(
                 _from=get_ip(rule["from"]),
                 _to=get_ip(rule["to"]),
@@ -156,22 +165,39 @@ def build_iptables_script() -> str:
             )
         )
 
-    # Full-Tunnel: diese Clients duerfen ueber den Server ins Internet raus
-    # (im Client muss dazu AllowedIPs = 0.0.0.0/0 stehen)
+    # Full tunnel: these clients may go out to the internet through the server
+    # (the client needs AllowedIPs = 0.0.0.0/0 for that)
     internet_clients = settings.get("internet_clients") or []
     if internet_clients:
-        lines.append("")
-        lines.append("# --- Full-Tunnel (Internet-Ausgang) ---")
+        rules.append("")
+        rules.append("# --- Full tunnel (internet egress) ---")
     for name in internet_clients:
-        lines.append(
-            f"iptables -A WG_FORWARD -i {WG_IFACE} -s {get_ip(name)} "
+        rules.append(
+            f"-A WG_FORWARD -i {WG_IFACE} -s {get_ip(name)} "
             f"! -d {NET}/{NETMASKINT} -j ACCEPT"
         )
 
-    lines += [
+    rules += [
         "",
         f"# Drop everything else from {WG_IFACE} into VPN subnet",
-        f"iptables -A WG_FORWARD -i {WG_IFACE} -d {NET}/{NETMASKINT} -j DROP",
+        f"-A WG_FORWARD -i {WG_IFACE} -d {NET}/{NETMASKINT} -j DROP",
+    ]
+
+    # The blank separators only help reading the bash script; keep them out
+    # of the restore payload.
+    payload = ["*filter", ":WG_FORWARD - [0:0]"]
+    payload += [line for line in rules if line]
+    payload.append("COMMIT")
+    payload_text = "\n".join(payload)
+    lines += [
+        "# Rebuild WG_FORWARD atomically: check the payload first, then commit",
+        "# it in one transaction. On any error the old chain stays untouched.",
+        "RULES=$(cat <<'WG_FORWARD_RULES'",
+        payload_text,
+        "WG_FORWARD_RULES",
+        ")",
+        'iptables-restore --noflush --test <<<"$RULES"',
+        'iptables-restore --noflush <<<"$RULES"',
     ]
 
     return "\n".join(lines) + "\n"
@@ -254,7 +280,11 @@ if __name__ == "__main__":
     # --- iptables script ---
     script = build_iptables_script()
     rules_path = DATA_DIR / "iptables_rules.sh"
-    rules_path.write_text(script)
-    rules_path.chmod(0o755)
+    # Write next to the target and rename, so run.sh never executes a
+    # half-written script.
+    tmp_path = rules_path.with_name(rules_path.name + ".tmp")
+    tmp_path.write_text(script)
+    tmp_path.chmod(0o755)
+    tmp_path.replace(rules_path)
     rule_count = script.count("-A WG_FORWARD")
     print(f"Written {rule_count} WG_FORWARD rules to {rules_path}")
