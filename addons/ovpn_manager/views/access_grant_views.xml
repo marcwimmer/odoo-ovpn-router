@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Part of Zebroo GmbH. See LICENSE file for full copyright and licensing details (www.zebroo.de/license). -->
+<odoo>
+  <data noupdate="0">
+    <record id="view_ovpn_access_grant_tree" model="ir.ui.view">
+      <field name="model">ovpn.access.grant</field>
+      <field name="arch" type="xml">
+        <tree create="0" delete="0" decoration-muted="state != 'active'">
+          <field name="from_member_id"/>
+          <field name="to_member_id"/>
+          <field name="protocol"/>
+          <field name="port"/>
+          <field name="date_end"/>
+          <field name="state" widget="badge" decoration-success="state == 'active'"/>
+          <field name="requested_by"/>
+          <field name="reason_short"/>
+          <field name="request_ref" optional="hide"/>
+          <field name="ref" optional="hide"/>
+          <button name="action_revoke" type="object" string="Widerrufen" icon="fa-ban" attrs="{'invisible': [('state', '!=', 'active')]}" confirm="Diese Freigabe jetzt widerrufen? Neue Verbindungen sind danach gesperrt."/>
+        </tree>
+      </field>
+    </record>
+    <record id="view_ovpn_access_grant_search" model="ir.ui.view">
+      <field name="model">ovpn.access.grant</field>
+      <field name="arch" type="xml">
+        <search>
+          <field name="from_member_id"/>
+          <field name="to_member_id"/>
+          <field name="request_ref"/>
+          <field name="requested_by"/>
+          <filter name="active_grants" string="Aktiv" domain="[('state', '=', 'active')]"/>
+          <filter name="ended_grants" string="Abgelaufen/Widerrufen" domain="[('state', '!=', 'active')]"/>
+          <group expand="0" string="Gruppieren nach">
+            <filter name="group_target" string="Ziel" context="{'group_by': 'to_member_id'}"/>
+            <filter name="group_request" string="Antrag" context="{'group_by': 'request_ref'}"/>
+          </group>
+        </search>
+      </field>
+    </record>
+    <record id="ovpn_access_grant_action" model="ir.actions.act_window">
+      <field name="name">Zugangsfreigaben</field>
+      <field name="res_model">ovpn.access.grant</field>
+      <field name="view_mode">tree</field>
+      <field name="context">{'search_default_active_grants': 1}</field>
+      <field name="help"><![CDATA[<p>Keine Zugangsfreigaben. Sie entstehen nur über bestätigte Anträge in hosting.zebroo.de.</p>]]></field>
+    </record>
+    <menuitem parent="menu_root" id="menu_ovpn_access_grant" name="Zugangsfreigaben" action="ovpn_access_grant_action" sequence="40"/>
+  </data>
+</odoo>

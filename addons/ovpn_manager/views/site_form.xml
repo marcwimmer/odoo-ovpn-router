@@ -52,6 +52,7 @@
                   <field name="next_ip_net"/>
                   <field name="wg_interface_name" string="Interface Name"/>
                   <field name="settings_file_path" string="Settings File Path"/>
+                  <field name="access_grants_file_path"/>
                 </group>
               </page>
               <page string="Download Password">

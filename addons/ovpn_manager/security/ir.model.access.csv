@@ -8,3 +8,4 @@ model_ovpn_dashboard,ovpn_manager.group_ovpn_manager,access_ovpn_dashboard_ovpn_
 model_ovpn_site_password_mail,ovpn_manager.group_ovpn_manager,access_ovpn_site_password_mail_ovpn_manager,n/a,1,1,1,1
 model_ovpn_dns_record,ovpn_manager.group_ovpn_manager,access_ovpn_dns_record_ovpn_manager,n/a,1,1,1,1
 model_infra_notify_event,ovpn_manager.group_ovpn_manager,access_infra_notify_event_ovpn_manager,n/a,1,1,0,1
+model_ovpn_access_grant,ovpn_manager.group_ovpn_manager,access_ovpn_access_grant_ovpn_manager,n/a,1,1,0,0
