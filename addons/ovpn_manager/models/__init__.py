@@ -7,3 +7,4 @@ from . import group_rule
 from . import dns_record
 from . import ip_history
 from . import dashboard
+from . import access_grant

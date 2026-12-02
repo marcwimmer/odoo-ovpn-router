@@ -1,0 +1,19 @@
+type: minor
+breaking: false
+description: |
+  Neu: Menü VPN → Zugangsfreigaben. Hier stehen die zeitlich begrenzten
+  Netzfreigaben (Gerät → Ziel, Protokoll, Port, gültig bis), die
+  hosting.zebroo.de nach einem bestätigten Antrag über die neue Server-API
+  (/ovpn/access/grant, /revoke, /status) anlegt. Anlegen von Hand geht nicht.
+  Worauf achten: Der Filter „Aktiv“ ist voreingestellt; mit „Widerrufen“ in
+  der Zeile endet eine Freigabe sofort (neue Verbindungen sind gesperrt,
+  laufende bleiben bestehen).
+  Odoo schreibt dazu access_grants.json neben settings.json (Pfad im Site-
+  Formular). Der WireGuard-Server setzt die Datei mit Kernel-Timeout um; eine
+  Freigabe endet also pünktlich, auch wenn Odoo nicht läuft. Neu ist auch die
+  feste Kette WG_BASE aus base_allow.conf als Aussperr-Schutz (wird nie von
+  Odoo geschrieben). Eine kaputte settings.json hält den laufenden Tunnel und
+  die alten Regeln nicht mehr an.
+  Einrichtung: Systemparameter ovpn_manager.access_api_token_sha256 (nur der
+  SHA-256-Hash des Tokens) und ovpn_manager.access_api_allowed_ips (erlaubte
+  Netze, leer = alles gesperrt) setzen. Ohne Freigaben ändert sich nichts.

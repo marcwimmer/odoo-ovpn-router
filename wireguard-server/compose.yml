@@ -31,4 +31,7 @@ services:
       - FILE_SETTINGS=/root/settings/settings.json
       - WG_IFACE=${WG_IFACE:-wg1}
       - WG_NET=${WG_NET:-10.222.0.0/22}
+      # Optional: where apply-grants.py reports grants it could not apply.
+      - NTFY_URL=${WG_NTFY_URL:-}
+      - NTFY_TOKEN=${WG_NTFY_TOKEN:-}
     command: /root/bin/run.sh

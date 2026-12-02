@@ -28,6 +28,8 @@ NETMASKINT = settings["netmaskint"]
 # WireGuard client network — separate from the OpenVPN NET to avoid route conflicts
 WG_NET    = os.environ.get("WG_NET", f"{NET}/{NETMASKINT}")
 WG_PREFIX = WG_NET.split("/")[1]  # e.g. "22" from "10.222.0.0/22"
+# Mark set by apply-grants.py on packets that match an active grant.
+GRANT_MARK = "0x5a1"  # same value as in apply-grants.py
 
 
 def wg_genkey():
@@ -94,8 +96,12 @@ def build_iptables_script() -> str:
         "",
         "# Make sure the chain and the jump exist; never flush it here.",
         "iptables -N WG_FORWARD 2>/dev/null || true",
-        "# Jump to it from FORWARD (insert at top, idempotent)",
-        "iptables -C FORWARD -j WG_FORWARD 2>/dev/null || iptables -I FORWARD 1 -j WG_FORWARD",
+        "# Jump to it from FORWARD (idempotent). It goes right after the jump to",
+        "# WG_BASE (apply-base.py), so the base rules are seen before the DROP here.",
+        "if ! iptables -C FORWARD -j WG_FORWARD 2>/dev/null; then",
+        "  _pos=$(iptables -L FORWARD --line-numbers -n | awk '$2 == \"WG_BASE\" {print $1 + 1; exit}')",
+        "  iptables -I FORWARD \"${_pos:-1}\" -j WG_FORWARD",
+        "fi",
         "",
         "# Detect the uplink interface (was hard-wired to eth0)",
         "UPLINK=\"$(ip route show default | awk '{print $5; exit}')\"",
@@ -178,6 +184,10 @@ def build_iptables_script() -> str:
         )
 
     rules += [
+        "",
+        "# Time-limited grants: apply-grants.py marks matching packets in the",
+        "# nftables table zebroo_access, which runs before this chain.",
+        f"-A WG_FORWARD -i {WG_IFACE} -m mark --mark {GRANT_MARK} -j ACCEPT",
         "",
         f"# Drop everything else from {WG_IFACE} into VPN subnet",
         f"-A WG_FORWARD -i {WG_IFACE} -d {NET}/{NETMASKINT} -j DROP",

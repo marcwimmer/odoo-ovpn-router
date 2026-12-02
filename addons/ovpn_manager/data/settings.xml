@@ -13,5 +13,9 @@
       <field name="key">ovpn.wg_deploy_hash_expiration_time</field>
       <field name="value">10</field>
     </record>
+    <record id="ovpn_access_grant_max_hours" model="ir.config_parameter">
+      <field name="key">ovpn_manager.access_grant_max_hours</field>
+      <field name="value">24</field>
+    </record>
   </data>
 </odoo>

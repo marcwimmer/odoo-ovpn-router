@@ -22,6 +22,7 @@
         "views/vpn_portal_templates.xml",
         "views/dashboard.xml",
         "views/menu.xml",
+        "views/access_grant_views.xml",
         "views/infra_notify_views.xml",
     ],
     "depends": ["base", "portal", "mail"],
@@ -29,5 +30,5 @@
     "license": "Other proprietary",
     "name": "ovpn_manager",
     "summary": "Verwaltung von OpenVPN- und WireGuard-Zugängen samt Auslieferung",
-    "version": "16.0.1.7.4",
+    "version": "16.0.1.8.0",
 }
