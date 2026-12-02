@@ -41,7 +41,13 @@ repo. Change the code here (PR), pull it on the server, then run `bin/run.sh`.
 python3 -m unittest discover -s wireguard-server/tests -v
 # Needs Docker; checks the capabilities and the debug image:
 bash wireguard-server/tests/test_capabilities.sh
+# Needs Docker; checks that a failed rebuild leaves WG_FORWARD unchanged:
+bash wireguard-server/tests/test_atomic_forward.sh
 ```
+
+`iptables_rules.sh` replaces the `WG_FORWARD` chain in one
+`iptables-restore --noflush` transaction. If any rule is invalid, the script
+fails and the rules that were active before stay in force.
 
 The compose file is named `compose.yml` on purpose: zodoo merges every
 `docker-compose*.yml` in the repo into the Odoo project, which would start the

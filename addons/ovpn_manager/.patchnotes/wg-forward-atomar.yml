@@ -1,0 +1,10 @@
+type: minor
+breaking: false
+description: |
+  WireGuard-Server (technisch): Die Zugriffsregeln in der Kette WG_FORWARD
+  werden jetzt in einem Schritt per iptables-restore ersetzt statt Regel für
+  Regel neu aufgebaut. Bricht der Neuaufbau ab (z. B. eine ungültige Regel),
+  bleiben die bisherigen Regeln vollständig aktiv. Vorher konnte eine halbe
+  Kette ohne die abschließende DROP-Regel stehen bleiben. Auch der volle
+  Reload leert die Kette nicht mehr vorab. Für Anwender ändert sich nichts.
+  Test: wireguard-server/tests/test_atomic_forward.sh (braucht Docker).

@@ -48,7 +48,8 @@ full_reload() {
     echo "==> Full reload (all peers reconnect)..."
     kill "$ROUTE_MANAGER_PID" 2>/dev/null || true
     wg-quick down "$WG_IFACE" 2>/dev/null || true
-    iptables -F WG_FORWARD 2>/dev/null || true
+    # WG_FORWARD is not flushed here: iptables_rules.sh replaces it in one
+    # transaction, so the old rules stay in force until the new ones are valid.
     python3 "$FOLDER_BIN/apply-clients.py"
     wg-quick up "$WG_IFACE"
     bash "$FOLDER_DATA/iptables_rules.sh"
