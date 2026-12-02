@@ -82,20 +82,26 @@ class OvpnAccessGrant(models.Model):
     def _check_same_site(self):
         for rec in self:
             if rec.from_member_id.site_id != rec.to_member_id.site_id:
-                raise ValidationError(_("Device and target must belong to the same site."))
+                raise ValidationError(
+                    _("Device and target must belong to the same site.")
+                )
 
     # ------------------------------------------------------------------ API
 
     @api.model
     def _max_hours(self):
-        value = self.env["ir.config_parameter"].sudo().get_param(
-            "ovpn_manager.access_grant_max_hours"
+        value = (
+            self.env["ir.config_parameter"]
+            .sudo()
+            .get_param("ovpn_manager.access_grant_max_hours")
         )
         try:
             return int(value)
         except (TypeError, ValueError):
             raise UserError(
-                _("System parameter ovpn_manager.access_grant_max_hours is missing or invalid.")
+                _(
+                    "System parameter ovpn_manager.access_grant_max_hours is missing or invalid."
+                )
             ) from None
 
     @api.model
@@ -136,7 +142,10 @@ class OvpnAccessGrant(models.Model):
             )
         elif line.get("from_email"):
             members = Member.search(
-                [("site_id", "=", site.id), ("partner_id.email", "=ilike", line["from_email"])]
+                [
+                    ("site_id", "=", site.id),
+                    ("partner_id.email", "=ilike", line["from_email"]),
+                ]
             )
         else:
             raise AccessGrantError("line needs from or from_email")
@@ -153,7 +162,11 @@ class OvpnAccessGrant(models.Model):
         if line["proto"] not in dict(PROTOCOLS):
             raise AccessGrantError("proto must be tcp or udp")
         port = line["port"]
-        if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
+        if (
+            isinstance(port, bool)
+            or not isinstance(port, int)
+            or not 1 <= port <= 65535
+        ):
             raise AccessGrantError(f"invalid port {port!r}")
 
     @api.model
@@ -183,9 +196,12 @@ class OvpnAccessGrant(models.Model):
             ref = f"{line['ref']}:{device.ip_address}"
             grant = self.search([("ref", "=", ref)])
             if grant:
-                same = (grant.from_member_id, grant.to_member_id, grant.protocol, grant.port) == (
-                    device, target, line["proto"], line["port"]
-                )
+                same = (
+                    grant.from_member_id,
+                    grant.to_member_id,
+                    grant.protocol,
+                    grant.port,
+                ) == (device, target, line["proto"], line["port"])
                 if not same:
                     raise AccessGrantError(f"ref {ref} exists with other content", 409)
                 if grant.state == "active" and grant.date_end != until:
@@ -267,7 +283,9 @@ class OvpnAccessGrant(models.Model):
         sites = self.search([("state", "=", "active")])._expire()
         # Rewrite every site with grants, not only the changed ones: this also
         # repairs a file left behind by a rolled-back transaction.
-        (sites | self.env["ovpn.site"].search([("access_grant_ids", "!=", False)]))._write_access_grants()
+        (
+            sites | self.env["ovpn.site"].search([("access_grant_ids", "!=", False)])
+        )._write_access_grants()
 
 
 class OvpnSite(models.Model):

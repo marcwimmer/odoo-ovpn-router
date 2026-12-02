@@ -29,7 +29,9 @@ class TestAccessGrantApi(HttpCase):
                 "access_grants_file_path": str(cls.grants_file),
             }
         )
-        partner = cls.env["res.partner"].create({"name": "Dev", "email": "dev@example.invalid"})
+        partner = cls.env["res.partner"].create(
+            {"name": "Dev", "email": "dev@example.invalid"}
+        )
 
         def member(name, ip, **vals):
             return cls.env["ovpn.member"].create(
@@ -41,7 +43,10 @@ class TestAccessGrantApi(HttpCase):
         cls.other = member("other", "10.222.5.3")
         cls.target = member("odoodev-x", "10.222.6.1")
         params = cls.env["ir.config_parameter"].sudo()
-        params.set_param("ovpn_manager.access_api_token_sha256", hashlib.sha256(TOKEN.encode()).hexdigest())
+        params.set_param(
+            "ovpn_manager.access_api_token_sha256",
+            hashlib.sha256(TOKEN.encode()).hexdigest(),
+        )
         params.set_param("ovpn_manager.access_api_allowed_ips", "127.0.0.0/8, ::1/128")
         params.set_param("ovpn_manager.access_grant_max_hours", "24")
 
@@ -51,13 +56,17 @@ class TestAccessGrantApi(HttpCase):
         super().tearDownClass()
 
     def _until(self, hours=8):
-        return (fields.Datetime.now() + datetime.timedelta(hours=hours)).replace(microsecond=0)
+        return (fields.Datetime.now() + datetime.timedelta(hours=hours)).replace(
+            microsecond=0
+        )
 
     def _call(self, route, payload, token=TOKEN):
         headers = {"Content-Type": "application/json"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        return self.url_open(f"/ovpn/access/{route}", data=json.dumps(payload), headers=headers)
+        return self.url_open(
+            f"/ovpn/access/{route}", data=json.dumps(payload), headers=headers
+        )
 
     def _grant_payload(self, **kw):
         payload = {
@@ -66,8 +75,20 @@ class TestAccessGrantApi(HttpCase):
             "reason_short": "deploy",
             "until": self._until().isoformat() + "Z",
             "lines": [
-                {"ref": "L1", "from_email": "dev@example.invalid", "to": "odoodev-x", "proto": "tcp", "port": 22},
-                {"ref": "L2", "from": "10.222.5.1", "to": "10.222.6.1", "proto": "tcp", "port": 8069},
+                {
+                    "ref": "L1",
+                    "from_email": "dev@example.invalid",
+                    "to": "odoodev-x",
+                    "proto": "tcp",
+                    "port": 22,
+                },
+                {
+                    "ref": "L2",
+                    "from": "10.222.5.1",
+                    "to": "10.222.6.1",
+                    "proto": "tcp",
+                    "port": 8069,
+                },
             ],
         }
         payload.update(kw)
@@ -79,8 +100,12 @@ class TestAccessGrantApi(HttpCase):
     # --------------------------------------------------------------- auth
 
     def test_auth(self):
-        self.assertEqual(self._call("grant", self._grant_payload(), token=None).status_code, 401)
-        self.assertEqual(self._call("grant", self._grant_payload(), token="wrong").status_code, 401)
+        self.assertEqual(
+            self._call("grant", self._grant_payload(), token=None).status_code, 401
+        )
+        self.assertEqual(
+            self._call("grant", self._grant_payload(), token="wrong").status_code, 401
+        )
         params = self.env["ir.config_parameter"].sudo()
         params.set_param("ovpn_manager.access_api_allowed_ips", "10.1.2.0/24")
         self.assertEqual(self._call("grant", self._grant_payload()).status_code, 403)
@@ -107,18 +132,70 @@ class TestAccessGrantApi(HttpCase):
         self.assertEqual(res.status_code, 200, res.text)
         self.assertEqual(self.env["ovpn.access.grant"].search_count([]), 3)
         # Same ref with other content is refused, nothing changes.
-        bad = self._grant_payload(lines=[{"ref": "L2", "from": "10.222.5.1", "to": "10.222.6.1", "proto": "tcp", "port": 443}])
+        bad = self._grant_payload(
+            lines=[
+                {
+                    "ref": "L2",
+                    "from": "10.222.5.1",
+                    "to": "10.222.6.1",
+                    "proto": "tcp",
+                    "port": 443,
+                }
+            ]
+        )
         self.assertEqual(self._call("grant", bad).status_code, 409)
-        self.assertEqual(self.env["ovpn.access.grant"].search_count([("port", "=", 443)]), 0)
+        self.assertEqual(
+            self.env["ovpn.access.grant"].search_count([("port", "=", 443)]), 0
+        )
 
     def test_invalid_input_writes_nothing(self):
         cases = [
             self._grant_payload(until=self._until(hours=-1).isoformat()),
             self._grant_payload(until=self._until(hours=25).isoformat()),
-            self._grant_payload(lines=[{"ref": "X", "from": "10.222.5.1", "to": "unknown", "proto": "tcp", "port": 22}]),
-            self._grant_payload(lines=[{"ref": "X", "from": "10.222.5.1", "to": "odoodev-x", "proto": "icmp", "port": 22}]),
-            self._grant_payload(lines=[{"ref": "X", "from": "10.222.5.1", "to": "odoodev-x", "proto": "tcp", "port": 0}]),
-            self._grant_payload(lines=[{"ref": "X", "from_email": "nobody@example.invalid", "to": "odoodev-x", "proto": "tcp", "port": 22}]),
+            self._grant_payload(
+                lines=[
+                    {
+                        "ref": "X",
+                        "from": "10.222.5.1",
+                        "to": "unknown",
+                        "proto": "tcp",
+                        "port": 22,
+                    }
+                ]
+            ),
+            self._grant_payload(
+                lines=[
+                    {
+                        "ref": "X",
+                        "from": "10.222.5.1",
+                        "to": "odoodev-x",
+                        "proto": "icmp",
+                        "port": 22,
+                    }
+                ]
+            ),
+            self._grant_payload(
+                lines=[
+                    {
+                        "ref": "X",
+                        "from": "10.222.5.1",
+                        "to": "odoodev-x",
+                        "proto": "tcp",
+                        "port": 0,
+                    }
+                ]
+            ),
+            self._grant_payload(
+                lines=[
+                    {
+                        "ref": "X",
+                        "from_email": "nobody@example.invalid",
+                        "to": "odoodev-x",
+                        "proto": "tcp",
+                        "port": 22,
+                    }
+                ]
+            ),
             self._grant_payload(lines=[]),
         ]
         for payload in cases:
@@ -157,5 +234,7 @@ class TestAccessGrantApi(HttpCase):
 
     def test_revoke_whole_request_from_backend(self):
         self._call("grant", self._grant_payload())
-        self.env["ovpn.access.grant"].search([("request_ref", "=", "REQ-1")]).action_revoke()
+        self.env["ovpn.access.grant"].search(
+            [("request_ref", "=", "REQ-1")]
+        ).action_revoke()
         self.assertEqual(self._file(), [])

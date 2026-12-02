@@ -42,15 +42,19 @@ class AccessApi(http.Controller):
         header = request.httprequest.headers.get("Authorization", "")
         if not expected or not header.startswith("Bearer "):
             return False
-        given = hashlib.sha256(header[len("Bearer "):].strip().encode()).hexdigest()
+        given = hashlib.sha256(header[len("Bearer ") :].strip().encode()).hexdigest()
         return hmac.compare_digest(given, expected)
 
     def _handle(self, method):
         if not self._ip_allowed():
-            _logger.warning("access API: refused address %s", request.httprequest.remote_addr)
+            _logger.warning(
+                "access API: refused address %s", request.httprequest.remote_addr
+            )
             return request.make_json_response({"error": "forbidden"}, status=403)
         if not self._token_ok():
-            _logger.warning("access API: bad token from %s", request.httprequest.remote_addr)
+            _logger.warning(
+                "access API: bad token from %s", request.httprequest.remote_addr
+            )
             return request.make_json_response({"error": "unauthorized"}, status=401)
         try:
             payload = json.loads(request.httprequest.get_data(as_text=True) or "{}")
@@ -64,14 +68,20 @@ class AccessApi(http.Controller):
             return request.make_json_response({"error": str(exc)}, status=status)
         return request.make_json_response({"grants": grants._to_api()})
 
-    @http.route("/ovpn/access/grant", type="http", auth="none", methods=["POST"], csrf=False)
+    @http.route(
+        "/ovpn/access/grant", type="http", auth="none", methods=["POST"], csrf=False
+    )
     def grant(self, **kw):
         return self._handle("api_grant")
 
-    @http.route("/ovpn/access/revoke", type="http", auth="none", methods=["POST"], csrf=False)
+    @http.route(
+        "/ovpn/access/revoke", type="http", auth="none", methods=["POST"], csrf=False
+    )
     def revoke(self, **kw):
         return self._handle("api_revoke")
 
-    @http.route("/ovpn/access/status", type="http", auth="none", methods=["POST"], csrf=False)
+    @http.route(
+        "/ovpn/access/status", type="http", auth="none", methods=["POST"], csrf=False
+    )
     def status(self, **kw):
         return self._handle("api_status")
