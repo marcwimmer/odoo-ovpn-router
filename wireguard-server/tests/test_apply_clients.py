@@ -71,7 +71,7 @@ def forward_rules(script):
     return [line for line in script.splitlines() if line.startswith("-A WG_FORWARD")]
 
 
-def verdict(script, src, dst, proto, dport, state="NEW"):
+def verdict(script, src, dst, proto, dport, state="NEW", mark=None):
     """First matching WG_FORWARD rule for a packet coming in and leaving on wg1.
 
     Covers exactly the matches apply-clients.py writes; anything else in a
@@ -98,6 +98,9 @@ def verdict(script, src, dst, proto, dport, state="NEW"):
             elif opt == "-m" and val == "conntrack":
                 i += 2
                 match &= state in args[i + 1].split(",")
+            elif opt == "-m" and val == "mark":
+                i += 2
+                match &= mark == args[i + 1]
             elif opt == "-j":
                 target = val
             else:
@@ -163,6 +166,12 @@ class TestGroupRules(unittest.TestCase):
         self.assertEqual(verdict(self.script, ADMIN, APP, "tcp", 80), "DROP")
         self.assertEqual(verdict(self.script, PROXY, APP, "tcp", 22), "DROP")
         self.assertEqual(verdict(self.script, ADMIN, APP, "udp", 22), "DROP")
+
+    def test_grant_mark_opens_new_connection(self):
+        # Without a grant PROXY -> APP:22 is dropped; with the mark of
+        # apply-grants.py it passes, still only into the VPN network.
+        self.assertEqual(verdict(self.script, PROXY, APP, "tcp", 22, mark="0x5a1"), "ACCEPT")
+        self.assertEqual(verdict(self.script, PROXY, APP, "tcp", 22, mark="0x1"), "DROP")
 
     def test_rules_before_drop(self):
         rules = forward_rules(self.script)

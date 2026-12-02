@@ -11,6 +11,7 @@ RUN apt-get update && \
         wireguard-tools \
         iproute2 \
         iptables \
+        nftables \
         inetutils-ping \
         net-tools \
         python3 \
