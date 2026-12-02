@@ -7,7 +7,12 @@ description: |
   Reihenfolge der ACCEPT-Zeilen in iptables_rules.sh. Welche Verbindungen offen
   sind, ändert sich nicht.
 
-  Testen: Bei einer Site zweimal hintereinander „Apply to VPN Server“ auslösen
-  und settings.json bzw. iptables_rules.sh nach jedem Lauf kopieren. Beide
-  Kopien sind byte-gleich. Nach dem ersten Lauf mit der neuen Version weicht nur
-  die Reihenfolge einmalig ab; die DROP-Zeile steht weiter am Ende.
+  Testen: VPN → Groups, eine Gruppe öffnen und zweimal hintereinander
+  „Apply to VPN Server“ klicken (der Knopf sitzt auch im Member-Formular).
+  Nach jedem Klick settings.json und iptables_rules.sh kopieren. settings.json
+  liegt unter dem Pfad aus VPN → Sites → „Settings File Path“,
+  iptables_rules.sh im Datenordner des WireGuard-Containers.
+  Erwartung: iptables_rules.sh ist in beiden Kopien byte-gleich; settings.json
+  ebenfalls, bis auf den Zeitstempel „create_date“, der bei jedem Lauf neu
+  gesetzt wird. Nach dem ersten Lauf mit der neuen Version weicht nur die
+  Reihenfolge einmalig ab; die DROP-Zeile steht weiter am Ende.
